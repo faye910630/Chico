@@ -4498,7 +4498,7 @@ def set_autostart(on: bool) -> bool:
 
 # ------------------------------------------------------------------ Unity 小遊戲（泡泡射擊、接星星）
 UNITY_PROJECT = ROOT / "unity" / "ChicoGames"
-UNITY_EXE = APP_DIR / "unity" / "Build" / "ChicoGames.exe"
+UNITY_EXE = APP_DIR / "unity" / "Build" / "Chico.exe"  # Unity 版：直接開是桌寵，加 -game 參數是小遊戲
 
 
 def export_unity(project: Path = UNITY_PROJECT):

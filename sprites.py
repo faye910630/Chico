@@ -34,6 +34,8 @@ VIEWS = {"front": "正面", "fr": "右前", "right": "右側", "br": "右後",
          "back": "背面", "bl": "左後", "left": "左側", "fl": "左前"}
 SPIN_ORDER = ["front", "fr", "right", "br", "back", "bl", "left", "fl"]
 HEAD_LAYERS = ("臉", "頭髮")
+# PSD 畫反的視角：(衣服, 視角) → 改用哪個視角左右翻轉（水手服的「右側」臉朝左，往右走會像倒退）
+MIRROR_FROM = {("sailor", "right"): "left"}
 FACE = "臉"
 
 
@@ -269,7 +271,10 @@ class Outfit:
         self.layers = {}  # view -> {layer: array}
         self.boxes = {}
         for view, names in index[name].items():
-            d = {ln: clean_fringe(load_rgba(LAYER_DIR / name / view / f"{ln}.png"), deep=(ln == "腿")) for ln in names}
+            src = MIRROR_FROM.get((name, view), view)
+            d = {ln: clean_fringe(load_rgba(LAYER_DIR / name / src / f"{ln}.png"), deep=(ln == "腿")) for ln in index[name][src]}
+            if src != view:
+                d = {ln: a[:, ::-1].copy() for ln, a in d.items()}
             self.layers[view] = d
             full = np.zeros_like(next(iter(d.values())))
             for a in d.values():

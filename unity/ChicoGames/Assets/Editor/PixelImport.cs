@@ -15,6 +15,7 @@ public class PixelImport : AssetPostprocessor
         ti.npotScale = TextureImporterNPOTScale.None;
         ti.alphaIsTransparency = true;
         ti.wrapMode = TextureWrapMode.Clamp;
+        ti.isReadable = true;   // 桌寵在執行時要讀像素（組裝走路、眼睛、點擊判定）
     }
 
     void OnPreprocessAsset()

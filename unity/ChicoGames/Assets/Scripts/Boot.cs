@@ -1,15 +1,17 @@
 using UnityEngine;
 
 /// <summary>
-/// Chico 小遊戲的進入點。命令列參數：
-///   -game bubble|stars  泡泡射擊／接星星
+/// Chico 的進入點。沒有 -game 參數時是桌寵（Chico.Pet.PetApp）；有的話開小遊戲視窗。命令列參數：
+///   -game bubble|stars  泡泡射擊／接點心
 ///   -outfit N           衣服編號（對應 Resources/outfits.json）
 ///   -result path        遊戲結束時把成績寫到這個 JSON 檔（給桌寵讀）
 /// 場景裡只有一個掛著 Boot 的物件，其餘全部在執行時用程式產生。
 /// </summary>
 public class Boot : MonoBehaviour
 {
-    public static string Game = "bubble";
+    public static string Game = "";
+    [Tooltip("在編輯器裡測試小遊戲：填 bubble 或 stars；空白 = 桌寵")]
+    public string editorGame = "";
     public static int Outfit = 0;
     public static string ResultPath = "";
     public static bool AutoPlay;   // 測試用：自動瞄準射擊
@@ -27,6 +29,13 @@ public class Boot : MonoBehaviour
             else if (args[i] == "-shot") shotPath = args[i + 1];   // 測試用：幾秒後存截圖並結束
             else if (args[i] == "-shotdelay") float.TryParse(args[i + 1], out shotDelay);
             if (args[i] == "-autoplay" || args[i + 1] == "-autoplay") AutoPlay = true;
+        }
+
+        if (string.IsNullOrEmpty(Game) && Application.isEditor) Game = editorGame;
+        if (string.IsNullOrEmpty(Game))
+        {
+            gameObject.AddComponent<Chico.Pet.PetApp>();
+            return;
         }
 
         Application.targetFrameRate = 60;

@@ -14,6 +14,7 @@ unity/ChicoGames/Temp/
 unity/ChicoGames/Obj/
 unity/ChicoGames/UserSettings/
 unity/build.log
+unity/import.log
 unity/Build/log.txt
 
 preview/*.psd
@@ -28,3 +29,6 @@ Thumbs.db
 
 unity/Build/
 
+
+# 打包出來的 Windows 壓縮檔
+Chico_Windows.zip

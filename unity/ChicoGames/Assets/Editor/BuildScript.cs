@@ -6,7 +6,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// 一鍵建置：建立只有 Boot 物件的場景、設定視窗，輸出 Windows 執行檔到 unity/Build/ChicoGames.exe。
+/// 一鍵建置：建立只有 Boot 物件的場景、設定視窗，輸出 Windows 執行檔到 unity/Build/Chico.exe。
+/// 直接開 Chico.exe 是桌寵；桌寵開小遊戲時用同一個 exe 加上 -game 參數。
 /// 批次模式：Unity.exe -batchmode -quit -projectPath unity/ChicoGames -executeMethod BuildScript.Build
 /// </summary>
 public static class BuildScript
@@ -24,13 +25,15 @@ public static class BuildScript
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
         PlayerSettings.companyName = "Chico";
-        PlayerSettings.productName = "Chico 小遊戲";
+        PlayerSettings.productName = "Chico";
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth = GameView.W * GameView.Zoom;
         PlayerSettings.defaultScreenHeight = GameView.H * GameView.Zoom;
         PlayerSettings.resizableWindow = false;
         PlayerSettings.runInBackground = true;
         PlayerSettings.visibleInBackground = true;
+        PlayerSettings.useFlipModelSwapchain = false;   // 關掉 DXGI flip model，桌寵的透明視窗才看得到後面
+        PlayerSettings.forceSingleInstance = false;     // 桌寵和小遊戲是同一個 exe 的兩個程序
         PlayerSettings.SplashScreen.show = false;
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Pixel/icon.png");
         if (icon != null)
@@ -45,7 +48,7 @@ public static class BuildScript
         var opts = new BuildPlayerOptions
         {
             scenes = new[] { ScenePath },
-            locationPathName = Path.GetFullPath("../Build/ChicoGames.exe"),
+            locationPathName = Path.GetFullPath("../Build/Chico.exe"),
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None,
         };
