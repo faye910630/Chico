@@ -263,7 +263,7 @@ namespace Chico.Pet
             dialogStart = Time.unscaledTime;
         }
 
-        /// <summary>RPG 半身立繪：匯入時從原圖點陣化的 82×78（portrait_*），放大 3 倍；只會眨眼。</summary>
+        /// <summary>RPG 半身立繪：匯入時從原圖點陣化的 82×78（portrait_*），放大 2 倍；只會眨眼。</summary>
         readonly Dictionary<string, Texture2D> portraitCache = new Dictionary<string, Texture2D>();
 
         Texture2D Portrait()
@@ -296,7 +296,7 @@ namespace Chico.Pet
             lastSpeech = pet.SpeechText;
 
             // 背景與立繪
-            var portraitArea = At(540, 170, 246, 234);   // 82×78 放大 3 倍，下半身藏在對話框後面
+            var portraitArea = At(581, 248, 164, 156);   // 82×78 放大 2 倍，下半身藏在對話框後面
             if (e.type == EventType.Repaint)
             {
                 if (scene == null)

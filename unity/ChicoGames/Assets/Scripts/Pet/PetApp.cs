@@ -29,6 +29,8 @@ namespace Chico.Pet
         int frameX, frameY;
         int outfit;
         float topmostT, gameCheckT;
+        int showFrames = -1;   // 視窗改大小後先藏著，等幾格透明畫面畫好再顯示（不然會閃一整片白）
+        float showT;
         Care care;
         SnackField snacks;
         ToyBox toybox;
@@ -116,6 +118,15 @@ namespace Chico.Pet
         }
 
         // ---------------------------------------------------------- 視窗
+        /// <summary>Unity 一建立視窗就先藏起來：預設的 480×720 視窗和還沒變透明的畫面都不要讓人看到。</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
+        static void HideAtLaunch()
+        {
+            if (Application.isEditor || Array.IndexOf(Environment.GetCommandLineArgs(), "-game") >= 0) return;
+            var h = Win32.FindMainWindow();
+            if (h != IntPtr.Zero) Win32.ShowWindow(h, Win32.SW_HIDE);
+        }
+
         void SetupWindow()
         {
             hwnd = Win32.FindMainWindow();
@@ -124,21 +135,45 @@ namespace Chico.Pet
                 Debug.LogError("找不到 Unity 主視窗，桌寵無法變透明");
                 return;
             }
-            Win32.SetWindowLongPtr(hwnd, Win32.GWL_STYLE, new IntPtr(unchecked((int)(Win32.WS_POPUP | Win32.WS_VISIBLE))));
-            var m = new Win32.MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-            Win32.DwmExtendFrameIntoClientArea(hwnd, ref m);
-            SetClickThrough(true, force: true);
-            MoveWindowTo(Win32.PrimaryWorkArea());
+            clickThrough = true;
+            ApplyTransparency();
+            MoveWindowTo(Win32.PrimaryWorkArea(), force: true);
         }
 
-        void MoveWindowTo(Win32.RECT r)
+        void ApplyTransparency()
+        {
+            Win32.SetWindowLongPtr(hwnd, Win32.GWL_STYLE, new IntPtr(unchecked((int)Win32.WS_POPUP)));
+            var m = new Win32.MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+            Win32.DwmExtendFrameIntoClientArea(hwnd, ref m);
+            SetClickThrough(clickThrough, force: true);
+        }
+
+        void MoveWindowTo(Win32.RECT r, bool force = false)
         {
             wa = r;
             int w = r.Right - r.Left, h = r.Bottom - r.Top;
-            Screen.SetResolution(w, h, FullScreenMode.Windowed);
-            Win32.SetWindowPos(hwnd, Win32.HWND_TOPMOST, r.Left, r.Top, w, h, Win32.SWP_FRAMECHANGED | Win32.SWP_SHOWWINDOW);
+            if (!force && Screen.width == w && Screen.height == h && showFrames < 0)
+            {
+                // 解析度沒變：只要把無邊框樣式和位置補回來，不用藏起來
+                ApplyTransparency();
+                PlaceWindow();
+            }
+            else
+            {
+                // 先藏起來再改大小：新擴出來的區域在 Unity 畫出透明畫面前是白的
+                Win32.ShowWindow(hwnd, Win32.SW_HIDE);
+                if (force) Screen.SetResolution(w - 1, h, FullScreenMode.Windowed);
+                Screen.SetResolution(w, h, FullScreenMode.Windowed);
+                PlaceWindow();
+                showFrames = 4;
+                showT = 0.3f;
+            }
             Debug.Log($"Chico 桌寵視窗：({r.Left},{r.Top})-({r.Right},{r.Bottom})");
         }
+
+        void PlaceWindow() =>
+            Win32.SetWindowPos(hwnd, Win32.HWND_TOPMOST, wa.Left, wa.Top, wa.Right - wa.Left, wa.Bottom - wa.Top,
+                               Win32.SWP_FRAMECHANGED | Win32.SWP_NOACTIVATE);
 
         /// <summary>她跑到別的螢幕時，把透明視窗搬到那個螢幕。</summary>
         void FollowMonitor()
@@ -194,6 +229,31 @@ namespace Chico.Pet
         void Update()
         {
             float dt = Mathf.Clamp(Time.unscaledDeltaTime, 1 / 240f, 1 / 15f);
+            if (desktop && hwnd != IntPtr.Zero)
+            {
+                if (showFrames > 0)
+                {
+                    showFrames--;
+                    showT -= Time.unscaledDeltaTime;
+                    if (showFrames <= 0 && showT > 0) showFrames = 1;
+                    if (showFrames == 0)
+                    {
+                        showFrames = -1;
+                        // Screen.SetResolution 會把 Unity 的標題列樣式加回去、DWM 透明也會掉：顯示前重設
+                        ApplyTransparency();
+                        PlaceWindow();
+                        Win32.ShowWindow(hwnd, Win32.SW_SHOWNOACTIVATE);
+                    }
+                }
+                // 按「顯示桌面」(Win+D) 會把她縮到最小，自己還原回來（還原後大小會亂掉，重新蓋滿工作區）
+                else if (Win32.IsIconic(hwnd))
+                {
+                    Win32.ShowWindow(hwnd, Win32.SW_HIDE);
+                    Win32.ShowWindow(hwnd, Win32.SW_RESTORE);
+                    Win32.ShowWindow(hwnd, Win32.SW_HIDE);
+                    MoveWindowTo(wa, force: true);   // 跟啟動時一樣重設一次（藏著改大小、畫好再顯示）
+                }
+            }
             cursor = CursorPos();
             pet.Cursor = (cursor.x, cursor.y);
             HandleMouse(cursor);
